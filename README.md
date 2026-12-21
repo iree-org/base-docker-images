@@ -2,7 +2,7 @@
 
 Utility repository for publishing docker images that we depend on.
 
-These images build and publish automatically using GitHub Actions.
+These images build and publish using GitHub Actions.
 
 ## Available images
 
@@ -14,6 +14,7 @@ Image name | Description | Source Dockerfile
 `iree-org/cpubuilder_ubuntu_jammy` | CPU builder with IREE build deps | [Source](./dockerfiles/cpubuilder_ubuntu_jammy.Dockerfile)
 `iree-org/cpubuilder_ubuntu_ghascale` | CPU builder with IREE build deps (GitHub Runner Scale Set) | [Source](./dockerfiles/cpubuilder_ubuntu_ghascale.Dockerfile)
 `iree-org/cpubuilder_ubuntu_jammy_ghr` | CPU builder with IREE build deps (GitHub runner) | [Source](./dockerfiles/cpubuilder_ubuntu_jammy_ghr.Dockerfile)
+`iree-org/github_automation` | IREE pull request greeter | [Source](./dockerfiles/github_automation.Dockerfile)
 `iree-org/manylinux_x86_64` | Portable Linux release builder for Python packaging | [Source](./dockerfiles/manylinux_x86_64.Dockerfile)
 `iree-org/manylinux_ghr_x86_64` | Portable Linux release builder for Python packaging (GitHub runner) | [Source](./dockerfiles/manylinux_ghr_x86_64.Dockerfile)
 
@@ -31,6 +32,26 @@ can be referenced using tags or hashes:
 * `ghcr.io/iree-org/manylinux_x86_64:main`
 * `ghcr.io/iree-org/manylinux_x86_64@sha256:facedb71df670016e74e646d71e869e6fff70d4cdbaa6634d4d0a10d6e174399`
   (for example)
+
+## Updating the pull request greeter
+
+The greeter runs with permission to post comments on pull requests from forks.
+The image includes the reviewed script and its dependencies so the job can run
+without checking out code or installing packages.
+
+1. After the greeting change lands in `iree-org/iree`, update the full commit
+   SHA in `dockerfiles/github_automation.Dockerfile` and the `ADD --checksum`
+   value. From an IREE checkout, compute the checksum with
+   `git show <commit>:build_tools/github_actions/github_automation.py | sha256sum`.
+2. After merging the Dockerfile change, publish from `main`.
+
+   ```bash
+   gh workflow run publish_dockerfile.yml --repo iree-org/base-docker-images \
+     --ref main -f DOCKERFILE_NAME=github_automation -f PLATFORMS=linux/amd64
+   ```
+
+3. Use the published image digest from the build summary to update
+   [IREE's PR greeter](https://github.com/iree-org/iree/blob/main/.github/workflows/pull_request_greeter.yml).
 
 ## Building locally
 
